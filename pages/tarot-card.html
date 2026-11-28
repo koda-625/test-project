@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tarot Card of the Day</title>
+<style>
+  body { font-family: Georgia, serif; background: #1a1033; color: #f5e9c9;
+         display: flex; flex-direction: column; align-items: center;
+         min-height: 100vh; margin: 0; padding: 2rem 1rem; }
+  h1 { color: #d4af37; margin-bottom: .2rem; }
+  p.sub { color: #b8a6d9; margin-top: 0; }
+  .card { background: linear-gradient(160deg, #3b2560, #241543); border: 2px solid #d4af37;
+          border-radius: 14px; width: min(320px, 90vw); padding: 2rem 1.5rem;
+          text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.6); margin: 1.5rem 0; }
+  .emoji { font-size: 4rem; }
+  .name { font-size: 1.6rem; color: #d4af37; margin: .8rem 0 .3rem; }
+  .num { color: #b8a6d9; letter-spacing: .2em; font-size: .85rem; }
+  .meaning { font-style: italic; line-height: 1.5; }
+  button { background: #d4af37; color: #1a1033; border: none; border-radius: 999px;
+           padding: .8rem 2rem; font-size: 1rem; font-weight: bold; cursor: pointer; }
+  button:hover { background: #e8c95a; }
+</style>
+</head>
+<body>
+  <h1>&#10022; Tarot Card of the Day &#10022;</h1>
+  <p class="sub">Draw a card from the Major Arcana and see what the day holds.</p>
+  <div class="card">
+    <div class="emoji" id="emoji">&#127917;</div>
+    <div class="num" id="num">CARD 0</div>
+    <div class="name" id="name">The Fool</div>
+    <p class="meaning" id="meaning">Press "Draw a Card" to begin your reading.</p>
+  </div>
+  <button onclick="draw()">Draw a Card</button>
+  <script>
+    // The 22 Major Arcana cards: number, name, emoji, and a short reading.
+    const arcana = [
+      [0, "The Fool", "\u{1F917}", "New beginnings, spontaneity, and a leap of faith."],
+      [1, "The Magician", "\u{2728}", "You have the tools and talent — now use them."],
+      [2, "The High Priestess", "\u{1F319}", "Trust your intuition; the answer is already within."],
+      [3, "The Empress", "\u{1F33A}", "Creativity and abundance are blooming around you."],
+      [4, "The Emperor", "\u{1F451}", "Structure and discipline will carry the day."],
+      [5, "The Hierophant", "\u{1F4DC}", "Tradition holds a lesson — seek a mentor's wisdom."],
+      [6, "The Lovers", "\u{2764}\u{FE0F}", "A choice of the heart is near; choose with honesty."],
+      [7, "The Chariot", "\u{1F697}", "Focus and willpower will steer you to victory."],
+      [8, "Strength", "\u{1F981}", "Quiet courage beats loud force today."],
+      [9, "The Hermit", "\u{1F56F}\u{FE0F}", "Step back and reflect — solitude brings clarity."],
+      [10, "Wheel of Fortune", "\u{1F3A1}", "Change is turning; luck favors the bold."],
+      [11, "Justice", "\u{2696}\u{FE0F}", "Fairness and truth will tip the scales."],
+      [12, "The Hanged Man", "\u{1F64A}", "A pause is not a stop — a new view is coming."],
+      [13, "Death", "\u{1F480}", "An ending clears the way for a fresh start."],
+      [14, "Temperance", "\u{2696}\u{FE0F}", "Balance and patience will blend things right."],
+      [15, "The Devil", "\u{1F608}", "Watch for habits that hold you back — you can break free."],
+      [16, "The Tower", "\u{26A1}", "Sudden change shakes old foundations — rebuild stronger."],
+      [17, "The Star", "\u{2B50}", "Hope and inspiration light the path ahead."],
+      [18, "The Moon", "\u{1F315}", "Not everything is as it seems — look twice."],
+      [19, "The Sun", "\u{2600}\u{FE0F}", "Joy, success, and warmth are on their way."],
+      [20, "Judgement", "\u{1F4EF}", "A wake-up call: forgive, release, and rise."],
+      [21, "The World", "\u{1F30D}", "Completion and fulfillment — you have come full circle."]
+    ];
+    function draw() {
+      const [n, name, emoji, meaning] = arcana[Math.floor(Math.random() * arcana.length)];
+      document.getElementById("emoji").textContent = emoji;
+      document.getElementById("num").textContent = "CARD " + n;
+      document.getElementById("name").textContent = name;
+      document.getElementById("meaning").textContent = meaning;
+    }
+    draw(); // Draw one card on load.
+  </script>
+</body>
+</html>
