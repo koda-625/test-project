@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bouncing DVD Logo</title>
+<style>
+  body { margin: 0; background: #111; overflow: hidden; font-family: sans-serif; }
+  #logo {
+    position: absolute; width: 160px; height: 80px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: bold; font-size: 28px;
+    background: #e50914; border-radius: 12px;
+    user-select: none;
+  }
+  #stats {
+    position: fixed; left: 12px; bottom: 10px; color: #888; font-size: 14px;
+  }
+  #stats b { color: #fff; }
+</style>
+</head>
+<body>
+  <div id="logo">DVD</div>
+  <div id="stats">Bounces: <b id="bounces">0</b> &nbsp;|&nbsp; Corner hits: <b id="corners">0</b></div>
+  <script>
+    // Classic bouncing DVD logo screensaver.
+    const logo = document.getElementById('logo');
+    const colors = ['#e50914', '#1e90ff', '#32cd32', '#ff8c00', '#9932cc', '#ffd700'];
+    let x = 50, y = 50, dx = 2.5, dy = 2, bounces = 0, corners = 0;
+
+    function step() {
+      const w = window.innerWidth, h = window.innerHeight;
+      const lw = logo.offsetWidth, lh = logo.offsetHeight;
+      x += dx; y += dy;
+      let hitX = false, hitY = false;
+      if (x <= 0) { x = 0; dx = Math.abs(dx); hitX = true; }
+      if (x + lw >= w) { x = w - lw; dx = -Math.abs(dx); hitX = true; }
+      if (y <= 0) { y = 0; dy = Math.abs(dy); hitY = true; }
+      if (y + lh >= h) { y = h - lh; dy = -Math.abs(dy); hitY = true; }
+      if (hitX || hitY) {
+        bounces++;
+        // Change color on every bounce.
+        logo.style.background = colors[bounces % colors.length];
+        if (hitX && hitY) corners++; // Rare perfect corner hit!
+        document.getElementById('bounces').textContent = bounces;
+        document.getElementById('corners').textContent = corners;
+      }
+      logo.style.left = x + 'px';
+      logo.style.top = y + 'px';
+      requestAnimationFrame(step);
+    }
+    step();
+  </script>
+</body>
+</html>
