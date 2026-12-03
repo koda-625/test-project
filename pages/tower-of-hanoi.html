@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tower of Hanoi</title>
+<style>
+  body { font-family: system-ui, sans-serif; text-align: center; background: #1a1a2e; color: #eee; margin: 0; padding: 20px; }
+  h1 { margin-bottom: 4px; }
+  p { color: #aaa; }
+  .controls { margin: 16px 0; }
+  button, select { font-size: 1rem; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; }
+  button { background: #e94560; color: #fff; }
+  select { background: #16213e; color: #eee; border: 1px solid #0f3460; }
+  .board { display: flex; justify-content: center; gap: 24px; margin-top: 30px; }
+  .peg { width: 180px; height: 220px; display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-start; border-bottom: 8px solid #0f3460; position: relative; cursor: pointer; }
+  .peg::before { content: ""; position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 8px; height: 200px; background: #0f3460; border-radius: 4px; z-index: 0; }
+  .peg.selected { border-bottom-color: #e94560; }
+  .disk { height: 24px; border-radius: 12px; margin-top: 2px; z-index: 1; transition: transform .15s; }
+  .disk:hover { transform: translateY(-2px); }
+  #status { margin-top: 20px; font-size: 1.1rem; min-height: 1.5em; }
+</style>
+</head>
+<body>
+<h1>🗼 Tower of Hanoi</h1>
+<p>Click a peg to pick up its top disk, then click another peg to drop it.<br>Move the whole tower to the right peg — a bigger disk can never sit on a smaller one.</p>
+<div class="controls">
+  <label>Disks:
+    <select id="diskCount">
+      <option value="3">3</option>
+      <option value="4" selected>4</option>
+      <option value="5">5</option>
+      <option value="6">6</option>
+    </select>
+  </label>
+  <button onclick="resetGame()">Restart</button>
+</div>
+<p>Moves: <span id="moves">0</span> &nbsp;|&nbsp; Best possible: <span id="best">15</span></p>
+<div class="board" id="board"></div>
+<div id="status"></div>
+
+<script>
+  // Disk colors, largest first.
+  const COLORS = ["#e94560", "#f5a623", "#2ec4b6", "#4361ee", "#9b5de5", "#ff6d9d"];
+  let pegs = [[], [], []];   // each peg holds disk sizes, bottom -> top
+  let selected = null;       // index of the peg currently picked up
+  let moves = 0;
+
+  function resetGame() {
+    const n = +document.getElementById("diskCount").value;
+    pegs = [Array.from({ length: n }, (_, i) => n - i), [], []];
+    selected = null;
+    moves = 0;
+    document.getElementById("moves").textContent = "0";
+    document.getElementById("best").textContent = 2 ** n - 1;
+    document.getElementById("status").textContent = "";
+    render();
+  }
+
+  function render() {
+    const board = document.getElementById("board");
+    board.innerHTML = "";
+    pegs.forEach((peg, i) => {
+      const el = document.createElement("div");
+      el.className = "peg" + (selected === i ? " selected" : "");
+      el.onclick = () => clickPeg(i);
+      peg.forEach(size => {
+        const disk = document.createElement("div");
+        disk.className = "disk";
+        disk.style.width = 40 + size * 22 + "px";
+        disk.style.background = COLORS[size - 1];
+        el.appendChild(disk);
+      });
+      board.appendChild(el);
+    });
+  }
+
+  function clickPeg(i) {
+    const status = document.getElementById("status");
+    if (selected === null) {
+      if (pegs[i].length === 0) { status.textContent = "That peg is empty!"; return; }
+      selected = i;                 // pick up the top disk
+      status.textContent = "";
+    } else if (selected === i) {
+      selected = null;              // put it back down
+    } else {
+      const disk = pegs[selected][pegs[selected].length - 1];
+      const target = pegs[i];
+      if (target.length && target[target.length - 1] < disk) {
+        status.textContent = "⛔ A bigger disk can't go on a smaller one!";
+        return;
+      }
+      pegs[selected].pop();
+      target.push(disk);
+      moves++;
+      document.getElementById("moves").textContent = moves;
+      selected = null;
+      if (pegs[2].length === +document.getElementById("diskCount").value) {
+        const best = 2 ** pegs[2].length - 1;
+        status.textContent = moves === best
+          ? `🎉 Perfect! Solved in ${moves} moves — the minimum!`
+          : `🎉 Solved in ${moves} moves! (Minimum is ${best} — try again?)`;
+      }
+    }
+    render();
+  }
+
+  document.getElementById("diskCount").addEventListener("change", resetGame);
+  resetGame();
+</script>
+</body>
+</html>
