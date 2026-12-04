@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Slot Machine</title>
+<style>
+  /* Simple three-reel slot machine: spin and match symbols to win. */
+  body { font-family: sans-serif; text-align: center; background: #1a1a2e; color: #eee; margin-top: 60px; }
+  h1 { color: #ffd700; }
+  .reels { display: flex; justify-content: center; gap: 12px; margin: 30px 0; }
+  .reel { width: 90px; height: 110px; font-size: 64px; line-height: 110px;
+          background: #fff; color: #222; border-radius: 12px; border: 4px solid #ffd700; }
+  button { font-size: 20px; padding: 12px 32px; border: none; border-radius: 8px;
+           background: #e94560; color: #fff; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: wait; }
+  #result { font-size: 22px; margin-top: 20px; min-height: 30px; }
+  #credits { color: #ffd700; font-size: 18px; }
+</style>
+</head>
+<body>
+<h1>🎰 Slot Machine</h1>
+<p id="credits">Credits: 100</p>
+<div class="reels">
+  <div class="reel" id="r1">🍒</div>
+  <div class="reel" id="r2">🍋</div>
+  <div class="reel" id="r3">⭐</div>
+</div>
+<button id="spin">SPIN (costs 5)</button>
+<p id="result">Press SPIN to play!</p>
+<script>
+  // Symbol pool and payout table.
+  const SYMBOLS = ["🍒", "🍋", "⭐", "🔔", "🍇", "💎", "7️⃣"];
+  const PAYOUTS = { "🍒": 10, "🍋": 10, "⭐": 20, "🔔": 20, "🍇": 30, "💎": 50, "7️⃣": 100 };
+  let credits = 100;
+  const spinBtn = document.getElementById("spin");
+  const result = document.getElementById("result");
+  const creditEl = document.getElementById("credits");
+
+  function randomSymbol() {
+    return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+  }
+
+  spinBtn.addEventListener("click", () => {
+    if (credits < 5) { result.textContent = "Out of credits! Refresh to restart."; return; }
+    credits -= 5;
+    spinBtn.disabled = true;
+    result.textContent = "Spinning...";
+    // Animate each reel with quick random symbols, then stop left to right.
+    const reels = ["r1", "r2", "r3"].map(id => document.getElementById(id));
+    const timers = reels.map((reel, i) =>
+      setInterval(() => { reel.textContent = randomSymbol(); }, 80 + i * 30)
+    );
+    const finals = reels.map(() => randomSymbol());
+    reels.forEach((reel, i) => {
+      setTimeout(() => {
+        clearInterval(timers[i]);
+        reel.textContent = finals[i];
+        if (i === 2) finishSpin(finals);
+      }, 500 + i * 400);
+    });
+  });
+
+  function finishSpin(finals) {
+    spinBtn.disabled = false;
+    if (finals[0] === finals[1] && finals[1] === finals[2]) {
+      // Jackpot: three of a kind pays out per the table.
+      const win = PAYOUTS[finals[0]];
+      credits += win;
+      result.textContent = `🎉 JACKPOT! Three ${finals[0]} — you win ${win} credits!`;
+    } else if (finals[0] === finals[1] || finals[1] === finals[2] || finals[0] === finals[2]) {
+      credits += 2; // Small consolation for any pair.
+      result.textContent = "Nice — a pair! +2 credits.";
+    } else {
+      result.textContent = "No match this time. Try again!";
+    }
+    creditEl.textContent = `Credits: ${credits}`;
+  }
+</script>
+</body>
+</html>
