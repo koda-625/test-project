@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lissajous Explorer</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #10131a; color: #e8eaf2;
+         display: flex; flex-direction: column; align-items: center; margin: 0; padding: 24px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p { color: #9aa3b8; margin: 0 0 16px; font-size: .9rem; }
+  canvas { background: #171b26; border-radius: 12px; max-width: 92vw; }
+  .controls { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  label { font-size: .85rem; color: #c6cbdb; display: flex; flex-direction: column; gap: 4px; }
+  output { color: #7ee0c3; font-variant-numeric: tabular-nums; }
+  button { margin-top: 14px; padding: 8px 16px; border: 0; border-radius: 8px;
+           background: #7ee0c3; color: #10131a; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>Lissajous Explorer</h1>
+<p>x = sin(a·t + δ), &nbsp; y = sin(b·t) — drag the sliders and watch the pattern morph.</p>
+<canvas id="c" width="480" height="480"></canvas>
+<div class="controls">
+  <label>a <output id="oa">3</output><input id="a" type="range" min="1" max="9" step="1" value="3"></label>
+  <label>b <output id="ob">4</output><input id="b" type="range" min="1" max="9" step="1" value="4"></label>
+  <label>δ (phase) <output id="od">1.57</output><input id="d" type="range" min="0" max="6.28" step="0.01" value="1.57"></label>
+  <label>trail <output id="ot">900</output><input id="t" type="range" min="100" max="2400" step="50" value="900"></label>
+</div>
+<button id="random">Randomize</button>
+<script>
+  const ctx = document.getElementById('c').getContext('2d');
+  const ids = ['a', 'b', 'd', 't'];
+  const el = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+  let time = 0, points = [];
+
+  function syncLabels() {
+    document.getElementById('oa').textContent = el.a.value;
+    document.getElementById('ob').textContent = el.b.value;
+    document.getElementById('od').textContent = (+el.d.value).toFixed(2);
+    document.getElementById('ot').textContent = el.t.value;
+  }
+  ids.forEach(id => el[id].addEventListener('input', () => { syncLabels(); points = []; }));
+
+  document.getElementById('random').onclick = () => {
+    el.a.value = 1 + Math.floor(Math.random() * 9);
+    el.b.value = 1 + Math.floor(Math.random() * 9);
+    el.d.value = (Math.random() * 6.28).toFixed(2);
+    syncLabels(); points = [];
+  };
+
+  function frame() {
+    const a = +el.a.value, b = +el.b.value, delta = +el.d.value, trail = +el.t.value;
+    // Advance a few steps per frame so the curve draws at a pleasant speed.
+    for (let i = 0; i < 6; i++) {
+      time += 0.008;
+      points.push([240 + 210 * Math.sin(a * time + delta), 240 + 210 * Math.sin(b * time)]);
+    }
+    if (points.length > trail) points.splice(0, points.length - trail);
+
+    ctx.clearRect(0, 0, 480, 480);
+    // Draw the trail with a hue gradient along its length.
+    for (let i = 1; i < points.length; i++) {
+      ctx.strokeStyle = `hsl(${(i / points.length) * 300 + 160}, 80%, 65%)`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(points[i - 1][0], points[i - 1][1]);
+      ctx.lineTo(points[i][0], points[i][1]);
+      ctx.stroke();
+    }
+    // Glowing dot at the pen tip.
+    const [x, y] = points[points.length - 1];
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+    requestAnimationFrame(frame);
+  }
+  syncLabels();
+  frame();
+</script>
+</body>
+</html>
