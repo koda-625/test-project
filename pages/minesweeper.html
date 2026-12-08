@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minesweeper</title>
+<style>
+  body { font-family: system-ui, sans-serif; text-align: center; background: #1e2430; color: #e8ecf3; margin: 2rem; }
+  h1 { margin-bottom: .25rem; }
+  #status { min-height: 1.4em; color: #9fb3c8; }
+  #board { display: inline-grid; grid-template-columns: repeat(9, 36px); gap: 3px; margin: 1rem 0; }
+  button.cell { width: 36px; height: 36px; font-size: 17px; font-weight: 700; border: 0; border-radius: 6px;
+                background: #3a465c; color: #fff; cursor: pointer; }
+  button.cell:hover:not(:disabled) { background: #48587a; }
+  button.cell.open { background: #252d3d; cursor: default; }
+  button.cell.mine { background: #b23a48; }
+  .n1{color:#6ab0ff}.n2{color:#7dd87d}.n3{color:#ff8a8a}.n4{color:#c39bff}
+  .n5{color:#ffb86b}.n6{color:#6be3d4}.n7{color:#f2f2f2}.n8{color:#aab4c4}
+  #reset { padding: .5rem 1.2rem; font-size: 15px; border: 0; border-radius: 8px; background: #4f7cff; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<h1>💣 Minesweeper</h1>
+<p id="status">Left-click to reveal, right-click to flag. 10 mines hidden.</p>
+<div id="board"></div>
+<br><button id="reset">New game</button>
+<script>
+// Classic 9x9 Minesweeper. Mines are planted after the first click,
+// so the opening move can never blow up.
+const SIZE = 9, MINES = 10;
+let grid, revealed, flagged, started, over;
+const board = document.getElementById('board');
+const status = document.getElementById('status');
+
+function neighbours(x, y) {
+  const out = [];
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const nx = x + dx, ny = y + dy;
+    if ((dx || dy) && nx >= 0 && ny >= 0 && nx < SIZE && ny < SIZE) out.push([nx, ny]);
+  }
+  return out;
+}
+
+function newGame() {
+  grid = Array.from({length: SIZE}, () => Array(SIZE).fill(0)); // -1 = mine, else neighbour count
+  revealed = Array.from({length: SIZE}, () => Array(SIZE).fill(false));
+  flagged = Array.from({length: SIZE}, () => Array(SIZE).fill(false));
+  started = over = false;
+  status.textContent = 'Left-click to reveal, right-click to flag. 10 mines hidden.';
+  board.innerHTML = '';
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
+    const b = document.createElement('button');
+    b.className = 'cell'; b.dataset.x = x; b.dataset.y = y;
+    b.onclick = () => reveal(x, y);
+    b.oncontextmenu = e => { e.preventDefault(); toggleFlag(x, y); };
+    board.appendChild(b);
+  }
+}
+
+function plantMines(safeX, safeY) {
+  const safe = new Set([[safeX, safeY], ...neighbours(safeX, safeY)].map(p => p.join(',')));
+  let placed = 0;
+  while (placed < MINES) {
+    const x = Math.floor(Math.random() * SIZE), y = Math.floor(Math.random() * SIZE);
+    if (grid[y][x] === -1 || safe.has(x + ',' + y)) continue;
+    grid[y][x] = -1; placed++;
+  }
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++)
+    if (grid[y][x] !== -1)
+      grid[y][x] = neighbours(x, y).filter(([nx, ny]) => grid[ny][nx] === -1).length;
+}
+
+const cellEl = (x, y) => board.children[y * SIZE + x];
+
+function toggleFlag(x, y) {
+  if (over || revealed[y][x]) return;
+  flagged[y][x] = !flagged[y][x];
+  cellEl(x, y).textContent = flagged[y][x] ? '🚩' : '';
+}
+
+function reveal(x, y) {
+  if (over || revealed[y][x] || flagged[y][x]) return;
+  if (!started) { plantMines(x, y); started = true; }
+  if (grid[y][x] === -1) return lose(x, y);
+  // Flood-fill outwards from empty cells.
+  const stack = [[x, y]];
+  while (stack.length) {
+    const [cx, cy] = stack.pop();
+    if (revealed[cy][cx] || flagged[cy][cx]) continue;
+    revealed[cy][cx] = true;
+    const el = cellEl(cx, cy);
+    el.classList.add('open'); el.disabled = true;
+    if (grid[cy][cx] > 0) { el.textContent = grid[cy][cx]; el.classList.add('n' + grid[cy][cx]); }
+    else neighbours(cx, cy).forEach(p => stack.push(p));
+  }
+  const open = revealed.flat().filter(Boolean).length;
+  if (open === SIZE * SIZE - MINES) { over = true; status.textContent = '🎉 You cleared the field!'; }
+}
+
+function lose(hitX, hitY) {
+  over = true;
+  status.textContent = '💥 Boom! Game over — try a new game.';
+  for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++)
+    if (grid[y][x] === -1) {
+      const el = cellEl(x, y);
+      el.textContent = '💣'; el.classList.add('open');
+      if (x === hitX && y === hitY) el.classList.add('mine');
+    }
+}
+
+document.getElementById('reset').onclick = newGame;
+newGame();
+</script>
+</body>
+</html>
