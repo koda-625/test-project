@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractal Tree</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0;
+         display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  h1 { margin: 16px 0 4px; font-size: 22px; }
+  p { margin: 0 0 12px; color: #94a3b8; font-size: 14px; }
+  canvas { background: linear-gradient(#0b1220, #16213a); border-radius: 12px; max-width: 94vw; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+              justify-content: center; padding: 14px; font-size: 14px; }
+  label { display: flex; align-items: center; gap: 6px; }
+  button { background: #22c55e; color: #052e16; border: 0; border-radius: 8px;
+           padding: 7px 14px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #4ade80; }
+</style>
+</head>
+<body>
+<h1>🌳 Fractal Tree</h1>
+<p>One recursive rule, endlessly branching. Drag the sliders and watch it grow.</p>
+<canvas id="c" width="720" height="520"></canvas>
+<div class="controls">
+  <label>Branch angle <input id="angle" type="range" min="5" max="45" value="24"></label>
+  <label>Shrink <input id="shrink" type="range" min="60" max="85" value="76"></label>
+  <label>Depth <input id="depth" type="range" min="5" max="13" value="10"></label>
+  <label>Wind <input id="wind" type="range" min="-20" max="20" value="0"></label>
+  <button id="random">🎲 Random tree</button>
+</div>
+<script>
+const ctx = document.getElementById('c').getContext('2d');
+const $ = id => document.getElementById(id);
+let seed = 1;
+
+// Tiny seeded RNG so a tree stays stable while you drag sliders.
+function rand() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+
+function branch(x, y, len, angle, depth, maxDepth) {
+  const x2 = x + len * Math.cos(angle), y2 = y + len * Math.sin(angle);
+  const t = 1 - depth / maxDepth;               // 0 at trunk, 1 at tips
+  ctx.strokeStyle = `hsl(${28 + t * 95}, ${55 + t * 30}%, ${26 + t * 34}%)`;
+  ctx.lineWidth = Math.max(1, depth * 0.9);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+  if (depth === 0) {                            // blossom at the leaf tips
+    ctx.fillStyle = 'rgba(244,114,182,.75)';
+    ctx.beginPath(); ctx.arc(x2, y2, 2.6, 0, Math.PI * 2); ctx.fill();
+    return;
+  }
+  const spread = +$('angle').value * Math.PI / 180;
+  const shrink = +$('shrink').value / 100;
+  const wind = +$('wind').value * Math.PI / 180 * t;
+  const jitter = () => (rand() - 0.5) * 0.14;   // a little organic wobble
+  branch(x2, y2, len * shrink, angle - spread + wind + jitter(), depth - 1, maxDepth);
+  branch(x2, y2, len * shrink, angle + spread + wind + jitter(), depth - 1, maxDepth);
+}
+
+function draw() {
+  seed = window._seed || 42;
+  ctx.clearRect(0, 0, 720, 520);
+  const depth = +$('depth').value;
+  branch(360, 520, 120, -Math.PI / 2, depth, depth);
+}
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', draw));
+$('random').onclick = () => {
+  window._seed = Math.floor(Math.random() * 1e9) + 1;
+  $('angle').value = 12 + Math.random() * 28;
+  $('shrink').value = 68 + Math.random() * 14;
+  $('wind').value = Math.random() * 24 - 12;
+  draw();
+};
+draw();
+</script>
+</body>
+</html>
