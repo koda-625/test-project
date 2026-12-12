@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Game of Life</title>
+<style>
+  body { font-family: system-ui, sans-serif; text-align: center; background: #111; color: #eee; margin: 2em; }
+  canvas { background: #1c1c1c; border: 1px solid #444; cursor: crosshair; }
+  button { margin: .3em; padding: .4em 1em; font-size: 1em; cursor: pointer; }
+  p { color: #aaa; }
+</style>
+</head>
+<body>
+<h1>Conway's Game of Life</h1>
+<p>Click cells to toggle them, then press Play. A live cell survives with 2–3 neighbours; a dead cell is born with exactly 3.</p>
+<canvas id="board" width="600" height="400"></canvas><br>
+<button id="play">▶ Play</button>
+<button id="step">Step</button>
+<button id="random">Random</button>
+<button id="clear">Clear</button>
+<span id="gen">Generation 0</span>
+<script>
+const COLS = 60, ROWS = 40, CELL = 10;
+const ctx = document.getElementById('board').getContext('2d');
+let grid = Array.from({length: ROWS}, () => Array(COLS).fill(0));
+let timer = null, generation = 0;
+
+function draw() {
+  ctx.clearRect(0, 0, COLS * CELL, ROWS * CELL);
+  ctx.fillStyle = '#4ade80';
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++)
+      if (grid[y][x]) ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+  document.getElementById('gen').textContent = 'Generation ' + generation;
+}
+
+// Advance one generation; edges wrap around (toroidal board).
+function step() {
+  const next = grid.map(row => [...row]);
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) {
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++)
+          if (dx || dy) n += grid[(y + dy + ROWS) % ROWS][(x + dx + COLS) % COLS];
+      next[y][x] = grid[y][x] ? (n === 2 || n === 3 ? 1 : 0) : (n === 3 ? 1 : 0);
+    }
+  grid = next; generation++; draw();
+}
+
+document.getElementById('board').addEventListener('click', e => {
+  const r = e.target.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / CELL), y = Math.floor((e.clientY - r.top) / CELL);
+  if (grid[y] && x >= 0 && x < COLS) { grid[y][x] ^= 1; draw(); }
+});
+document.getElementById('play').onclick = e => {
+  if (timer) { clearInterval(timer); timer = null; e.target.textContent = '▶ Play'; }
+  else { timer = setInterval(step, 120); e.target.textContent = '⏸ Pause'; }
+};
+document.getElementById('step').onclick = step;
+document.getElementById('random').onclick = () => {
+  grid = grid.map(row => row.map(() => Math.random() < 0.25 ? 1 : 0));
+  generation = 0; draw();
+};
+document.getElementById('clear').onclick = () => {
+  grid = grid.map(row => row.map(() => 0)); generation = 0; draw();
+};
+// Seed a glider so the board is alive on load.
+[[1,0],[2,1],[0,2],[1,2],[2,2]].forEach(([x,y]) => grid[y+2][x+2] = 1);
+draw();
+</script>
+</body>
+</html>
