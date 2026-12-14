@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakout</title>
+<style>
+  body { font-family: system-ui, sans-serif; text-align: center; background:#111; color:#eee; }
+  canvas { background:#222; border:2px solid #555; touch-action:none; }
+  button { margin-top:10px; padding:6px 16px; font-size:15px; cursor:pointer; }
+</style>
+</head>
+<body>
+<h1>🧱 Breakout</h1>
+<p>Move with mouse, touch, or ← → keys. Clear all the bricks!</p>
+<canvas id="game" width="480" height="360"></canvas>
+<p id="status">Score: 0</p>
+<button id="restart">Restart</button>
+<script>
+// Classic brick-breaker: paddle, ball, and a wall of bricks.
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const status = document.getElementById('status');
+const ROWS = 5, COLS = 8, BW = 54, BH = 16, GAP = 4, TOP = 40;
+const COLORS = ['#e74c3c','#e67e22','#f1c40f','#2ecc71','#3498db'];
+let paddle, ball, bricks, score, playing, keys = {};
+
+function reset() {
+  paddle = { x: cv.width/2 - 40, w: 80, h: 10, y: cv.height - 24 };
+  ball = { x: cv.width/2, y: cv.height - 60, r: 7, dx: 3, dy: -3 };
+  bricks = [];
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      bricks.push({ x: 14 + c*(BW+GAP), y: TOP + r*(BH+GAP), alive: true, color: COLORS[r] });
+  score = 0; playing = true;
+  status.textContent = 'Score: 0';
+}
+
+function step() {
+  if (!playing) return;
+  if (keys.ArrowLeft)  paddle.x -= 6;
+  if (keys.ArrowRight) paddle.x += 6;
+  paddle.x = Math.max(0, Math.min(cv.width - paddle.w, paddle.x));
+
+  ball.x += ball.dx; ball.y += ball.dy;
+  if (ball.x < ball.r || ball.x > cv.width - ball.r) ball.dx *= -1;
+  if (ball.y < ball.r) ball.dy *= -1;
+  // Paddle bounce: angle depends on where the ball lands.
+  if (ball.dy > 0 && ball.y + ball.r >= paddle.y && ball.y < paddle.y + paddle.h &&
+      ball.x >= paddle.x && ball.x <= paddle.x + paddle.w) {
+    const hit = (ball.x - (paddle.x + paddle.w/2)) / (paddle.w/2); // -1..1
+    ball.dx = hit * 4; ball.dy = -Math.abs(ball.dy);
+    ball.y = paddle.y - ball.r;
+  }
+  for (const b of bricks) {
+    if (b.alive && ball.x > b.x && ball.x < b.x + BW && ball.y > b.y && ball.y < b.y + BH) {
+      b.alive = false; ball.dy *= -1; score += 10;
+      status.textContent = 'Score: ' + score;
+      break;
+    }
+  }
+  if (bricks.every(b => !b.alive)) { playing = false; status.textContent = '🎉 You cleared the wall! Score: ' + score; }
+  if (ball.y > cv.height + ball.r) { playing = false; status.textContent = '💥 Game over. Score: ' + score; }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  for (const b of bricks) if (b.alive) { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, BW, BH); }
+  ctx.fillStyle = '#eee'; ctx.fillRect(paddle.x, paddle.y, paddle.w, paddle.h);
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2); ctx.fill();
+}
+
+function frame() { step(); draw(); requestAnimationFrame(frame); }
+cv.addEventListener('pointermove', e => {
+  const rect = cv.getBoundingClientRect();
+  paddle.x = (e.clientX - rect.left) * (cv.width / rect.width) - paddle.w/2;
+});
+addEventListener('keydown', e => keys[e.key] = true);
+addEventListener('keyup',   e => keys[e.key] = false);
+document.getElementById('restart').onclick = reset;
+reset(); frame();
+</script>
+</body>
+</html>
