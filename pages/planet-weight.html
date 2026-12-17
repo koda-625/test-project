@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planet Weight Calculator</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 560px; margin: 2rem auto; padding: 0 1rem; background: #0b1026; color: #e8eaf6; }
+  h1 { font-size: 1.6rem; }
+  label, input, button { font-size: 1rem; }
+  input { width: 7rem; padding: .4rem; border-radius: .4rem; border: 1px solid #555; }
+  button { padding: .45rem 1rem; border: 0; border-radius: .4rem; background: #ffd54f; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  td, th { padding: .45rem .6rem; border-bottom: 1px solid #333a5e; text-align: left; }
+  .bar { height: .6rem; background: #ffd54f; border-radius: .3rem; min-width: 2px; }
+</style>
+</head>
+<body>
+<h1>🪐 Planet Weight Calculator</h1>
+<p>Enter your weight on Earth and see what the scale would say elsewhere.
+Your mass never changes — only gravity does.</p>
+<label>Earth weight (kg): <input id="kg" type="number" value="70" min="0" step="any"></label>
+<button id="go">Calculate</button>
+<table>
+  <thead><tr><th>Body</th><th>Gravity</th><th>You would weigh</th><th></th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+// Surface gravity relative to Earth (1.00 g)
+const BODIES = [
+  ["Mercury", 0.38], ["Venus", 0.91], ["Earth", 1.00], ["Moon", 0.17],
+  ["Mars", 0.38], ["Jupiter", 2.53], ["Saturn", 1.07], ["Uranus", 0.89],
+  ["Neptune", 1.14], ["Pluto", 0.06], ["Sun", 27.9]
+];
+function render() {
+  const kg = parseFloat(document.getElementById("kg").value) || 0;
+  const max = Math.max(...BODIES.map(([, g]) => kg * g), 1);
+  document.getElementById("rows").innerHTML = BODIES.map(([name, g]) => {
+    const w = kg * g;
+    return `<tr><td>${name}</td><td>${g.toFixed(2)} g</td>` +
+      `<td>${w.toFixed(1)} kg</td>` +
+      `<td style="width:35%"><div class="bar" style="width:${(w / max * 100).toFixed(1)}%"></div></td></tr>`;
+  }).join("");
+}
+document.getElementById("go").addEventListener("click", render);
+document.getElementById("kg").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
