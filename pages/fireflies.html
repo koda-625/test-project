@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fireflies</title>
+<style>
+  body { margin:0; background:#0b1026; overflow:hidden; font-family:sans-serif; }
+  canvas { display:block; }
+  #hint { position:fixed; bottom:14px; width:100%; text-align:center;
+          color:#8fa3c8; font-size:14px; pointer-events:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">Move your mouse to attract the fireflies &middot; click to scatter them</div>
+<script>
+// A jar of fireflies that drift, blink, and follow your cursor.
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let W, H, mouse = { x: innerWidth / 2, y: innerHeight / 2 };
+function resize() { W = cv.width = innerWidth; H = cv.height = innerHeight; }
+addEventListener('resize', resize); resize();
+addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+addEventListener('click', () => flies.forEach(f => {
+  const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 4;
+  f.vx += Math.cos(a) * s; f.vy += Math.sin(a) * s;
+}));
+
+const flies = Array.from({ length: 90 }, () => ({
+  x: Math.random() * W, y: Math.random() * H,
+  vx: 0, vy: 0,
+  phase: Math.random() * Math.PI * 2,       // blink offset
+  speed: 0.6 + Math.random() * 1.4,          // blink rate
+  wander: Math.random() * Math.PI * 2        // heading
+}));
+
+function frame(t) {
+  ctx.fillStyle = 'rgba(11,16,38,0.35)';     // fading trail
+  ctx.fillRect(0, 0, W, H);
+  for (const f of flies) {
+    f.wander += (Math.random() - 0.5) * 0.15;
+    // Gentle pull toward the cursor, plus a little wander.
+    f.vx += Math.cos(f.wander) * 0.02 + (mouse.x - f.x) * 0.00012;
+    f.vy += Math.sin(f.wander) * 0.02 + (mouse.y - f.y) * 0.00012;
+    f.vx *= 0.96; f.vy *= 0.96;              // damping
+    f.x += f.vx; f.y += f.vy;
+    if (f.x < 0) f.x = W; if (f.x > W) f.x = 0;   // wrap around edges
+    if (f.y < 0) f.y = H; if (f.y > H) f.y = 0;
+    const glow = Math.max(0, Math.sin(t * 0.001 * f.speed + f.phase)) ** 3;
+    if (glow < 0.02) continue;               // blinked off
+    const r = 6 + glow * 14;
+    const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r);
+    g.addColorStop(0, `rgba(255,240,170,${glow})`);
+    g.addColorStop(1, 'rgba(255,240,170,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
