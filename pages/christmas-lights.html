@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Christmas Lights</title>
+<style>
+  body { margin:0; min-height:100vh; background:#0b1026; color:#e8ecff;
+         font-family:system-ui,sans-serif; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; gap:1.2rem; overflow:hidden; }
+  h1 { font-weight:600; letter-spacing:.04em; margin:0; }
+  p { margin:0; opacity:.75; }
+  #strand { width:min(920px,94vw); height:180px; }
+  button { background:#1c2650; color:#fff; border:1px solid #3a4a8a;
+           padding:.6rem 1.2rem; border-radius:999px; cursor:pointer; font-size:1rem; }
+  button:hover { background:#27336a; }
+  .bulb { transition:opacity .3s; }
+</style>
+</head>
+<body>
+<h1>🎄 Christmas Lights</h1>
+<svg id="strand" viewBox="0 0 920 180" aria-label="A strand of twinkling lights"></svg>
+<p>Click shuffle for a new palette. Merry Christmas Eve!</p>
+<button id="shuffle">Shuffle colors</button>
+<script>
+// Draw a sagging wire with bulbs hanging along it, each twinkling out of phase.
+const svg = document.getElementById('strand');
+const palettes = [
+  ['#ff5a5a','#ffd166','#6ee7a0','#5ac8ff','#c792ff'],
+  ['#ff8fab','#ffc2d1','#fff3b0','#b8f2e6','#a2d2ff'],
+  ['#f94144','#f9c74f','#90be6d','#43aa8b','#577590'],
+  ['#ffffff','#ffe8a3','#ffb703','#fb8500','#ffffff'],
+];
+let palette = palettes[0];
+const N = 24, W = 920;
+
+function wireY(x) { // two gentle catenary-ish sags
+  return 30 + 55 * Math.pow(Math.sin(Math.PI * x / (W / 2)), 2) * 0.5
+            + 28 * Math.sin(Math.PI * x / W);
+}
+
+function draw() {
+  let html = '';
+  let d = '';
+  for (let x = 0; x <= W; x += 10) d += (x ? ' L' : 'M') + x + ' ' + wireY(x).toFixed(1);
+  html += `<path d="${d}" fill="none" stroke="#2e3a2e" stroke-width="3"/>`;
+  for (let i = 0; i < N; i++) {
+    const x = 24 + i * (W - 48) / (N - 1), y = wireY(x);
+    const color = palette[i % palette.length];
+    const delay = (Math.random() * 2).toFixed(2);
+    html += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 14}" stroke="#2e3a2e" stroke-width="3"/>`;
+    html += `<circle class="bulb" cx="${x}" cy="${y + 26}" r="11" fill="${color}">
+               <animate attributeName="opacity" values="1;.25;1" dur="2s"
+                        begin="-${delay}s" repeatCount="indefinite"/>
+             </circle>`;
+    html += `<circle cx="${x}" cy="${y + 26}" r="22" fill="${color}" opacity="0.18">
+               <animate attributeName="opacity" values=".28;.05;.28" dur="2s"
+                        begin="-${delay}s" repeatCount="indefinite"/>
+             </circle>`;
+  }
+  svg.innerHTML = html;
+}
+
+document.getElementById('shuffle').onclick = () => {
+  let next;
+  do { next = palettes[Math.floor(Math.random() * palettes.length)]; }
+  while (next === palette);
+  palette = next;
+  draw();
+};
+draw();
+</script>
+</body>
+</html>
