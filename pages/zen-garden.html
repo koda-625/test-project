@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zen Garden</title>
+<style>
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center;
+         justify-content:center; gap:14px; background:#2e2a26; color:#e8dfd0;
+         font-family:Georgia, serif; }
+  h1 { margin:0; font-weight:normal; letter-spacing:.35em; font-size:20px; }
+  p  { margin:0; opacity:.7; font-size:14px; }
+  canvas { background:#e6d9bd; border-radius:8px; box-shadow:0 10px 40px rgba(0,0,0,.5);
+           cursor:crosshair; touch-action:none; }
+  button { background:none; border:1px solid #8a7d68; color:#e8dfd0; padding:6px 18px;
+           border-radius:20px; cursor:pointer; font-family:inherit; }
+  button:hover { background:#3d3831; }
+</style>
+</head>
+<body>
+<h1>ZEN GARDEN</h1>
+<p>Drag to rake the sand. Double-click to place a stone.</p>
+<canvas id="sand" width="640" height="420"></canvas>
+<button id="smooth">Smooth the sand</button>
+<script>
+const cv = document.getElementById('sand'), ctx = cv.getContext('2d');
+let raking = false, last = null;
+
+// Paint the untouched sand with a faint grain.
+function smooth() {
+  ctx.fillStyle = '#e6d9bd'; ctx.fillRect(0, 0, cv.width, cv.height);
+  for (let i = 0; i < 4000; i++) {
+    ctx.fillStyle = `rgba(160,140,100,${Math.random() * 0.15})`;
+    ctx.fillRect(Math.random() * cv.width, Math.random() * cv.height, 1.5, 1.5);
+  }
+}
+smooth();
+document.getElementById('smooth').onclick = smooth;
+
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * cv.width / r.width,
+           y: (e.clientY - r.top) * cv.height / r.height };
+}
+
+// A rake has five tines: draw five parallel grooves offset from the path.
+function rake(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len, ny = dx / len; // unit normal to the drag direction
+  for (let t = -2; t <= 2; t++) {
+    const ox = nx * t * 7, oy = ny * t * 7;
+    ctx.strokeStyle = 'rgba(150,128,92,0.55)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a.x + ox, a.y + oy); ctx.lineTo(b.x + ox, b.y + oy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,248,230,0.5)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a.x + ox + 1.5, a.y + oy + 1.5);
+    ctx.lineTo(b.x + ox + 1.5, b.y + oy + 1.5); ctx.stroke();
+  }
+}
+
+cv.addEventListener('pointerdown', e => { raking = true; last = pos(e); cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!raking) return;
+  const p = pos(e); rake(last, p); last = p;
+});
+cv.addEventListener('pointerup', () => raking = false);
+
+// Double-click drops a weathered stone with a soft shadow.
+cv.addEventListener('dblclick', e => {
+  const p = pos(e), r = 16 + Math.random() * 22;
+  const g = ctx.createRadialGradient(p.x - r/3, p.y - r/3, r/6, p.x, p.y, r);
+  g.addColorStop(0, '#9a948c'); g.addColorStop(1, '#5d5850');
+  ctx.fillStyle = 'rgba(90,75,50,0.35)';
+  ctx.beginPath(); ctx.ellipse(p.x + 4, p.y + r * 0.55, r, r * 0.4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.78, Math.random() * 0.6 - 0.3, 0, 7); ctx.fill();
+});
+</script>
+</body>
+</html>
