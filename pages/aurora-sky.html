@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Sky</title>
+<style>
+  body { margin: 0; overflow: hidden; background: #030712; font-family: system-ui, sans-serif; }
+  canvas { display: block; }
+  #hint {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    color: rgba(255,255,255,.75); font-size: 14px; letter-spacing: .04em;
+    user-select: none; pointer-events: none; text-shadow: 0 1px 8px #000;
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="hint">click anywhere to shift the aurora's colors</div>
+<script>
+// Animated northern lights: layered sine ribbons over a star field.
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+let W, H, stars = [], hue = 140; // start green
+
+function resize() {
+  W = canvas.width = innerWidth;
+  H = canvas.height = innerHeight;
+  stars = Array.from({length: 220}, () => ({
+    x: Math.random() * W, y: Math.random() * H * 0.85,
+    r: Math.random() * 1.4 + 0.3, tw: Math.random() * Math.PI * 2
+  }));
+}
+addEventListener('resize', resize);
+resize();
+
+// Each click rotates the palette through green -> teal -> violet -> pink.
+addEventListener('click', () => { hue = (hue + 55) % 360; });
+
+function ribbon(t, layer) {
+  const baseY = H * (0.22 + layer * 0.09);
+  const amp = 34 + layer * 16;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 6) {
+    const y = baseY
+      + Math.sin(x * 0.004 + t * 0.7 + layer * 1.7) * amp
+      + Math.sin(x * 0.011 - t * 1.1 + layer) * amp * 0.35;
+    x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  }
+  // Close the shape downward so the fill fades like light curtains.
+  ctx.lineTo(W, H * 0.75); ctx.lineTo(0, H * 0.75); ctx.closePath();
+  const grad = ctx.createLinearGradient(0, baseY - amp, 0, H * 0.75);
+  const h = (hue + layer * 28) % 360;
+  grad.addColorStop(0, `hsla(${h}, 95%, 65%, ${0.34 - layer * 0.07})`);
+  grad.addColorStop(1, `hsla(${h}, 95%, 55%, 0)`);
+  ctx.fillStyle = grad;
+  ctx.fill();
+}
+
+function frame(now) {
+  const t = now / 1000;
+  ctx.fillStyle = '#030712';
+  ctx.fillRect(0, 0, W, H);
+  for (const s of stars) { // twinkling stars
+    ctx.globalAlpha = 0.45 + 0.55 * Math.abs(Math.sin(t * 1.5 + s.tw));
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'lighter'; // ribbons glow where they overlap
+  for (let layer = 0; layer < 3; layer++) ribbon(t, layer);
+  ctx.globalCompositeOperation = 'source-over';
+  // Silhouetted hills along the bottom.
+  ctx.fillStyle = '#02040a';
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 8)
+    ctx.lineTo(x, H * 0.9 + Math.sin(x * 0.006) * 18 + Math.sin(x * 0.02) * 5);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
