@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rain Sounds — Ambient Noise Generator</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, sans-serif; min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #1b2735, #090a0f); color: #e8eef4;
+    padding: 20px;
+  }
+  .card {
+    background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px; padding: 28px; width: min(420px, 100%);
+    backdrop-filter: blur(6px);
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 4px; }
+  p.sub { color: #9db2c6; font-size: .9rem; margin-bottom: 22px; }
+  .row { margin: 16px 0; }
+  .row label { display: flex; justify-content: space-between; font-size: .95rem; margin-bottom: 6px; }
+  input[type=range] { width: 100%; accent-color: #6db3f2; }
+  button {
+    width: 100%; padding: 12px; margin-top: 20px; border: 0; border-radius: 10px;
+    background: #6db3f2; color: #0a1622; font-size: 1rem; font-weight: 600; cursor: pointer;
+  }
+  button:hover { background: #8cc4f7; }
+  .presets { display: flex; gap: 8px; margin-top: 12px; }
+  .presets button { margin: 0; padding: 8px; font-size: .85rem; background: rgba(255,255,255,.1); color: #e8eef4; }
+  .presets button:hover { background: rgba(255,255,255,.2); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>🌧️ Rain Sounds</h1>
+  <p class="sub">Procedural ambient noise, generated live with the Web Audio API. No audio files.</p>
+
+  <div class="row">
+    <label><span>Rain</span><span id="rainVal">60%</span></label>
+    <input type="range" id="rain" min="0" max="100" value="60">
+  </div>
+  <div class="row">
+    <label><span>Wind</span><span id="windVal">20%</span></label>
+    <input type="range" id="wind" min="0" max="100" value="20">
+  </div>
+  <div class="row">
+    <label><span>Thunder rumble</span><span id="thunderVal">0%</span></label>
+    <input type="range" id="thunder" min="0" max="100" value="0">
+  </div>
+
+  <button id="toggle">▶ Start</button>
+  <div class="presets">
+    <button data-preset="60,20,0">Light rain</button>
+    <button data-preset="90,50,40">Storm</button>
+    <button data-preset="0,70,0">Windy night</button>
+  </div>
+</div>
+
+<script>
+// Three filtered-noise layers: rain = bright hiss, wind = slow-breathing
+// mid noise, thunder = deep brown rumble. All from one noise buffer.
+let ctx = null, layers = {}, playing = false;
+
+function noiseBuffer(ctx, brown = false) {
+  const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < data.length; i++) {
+    const white = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02 * white) / 1.02; data[i] = last * 3.5; }
+    else data[i] = white;
+  }
+  return buf;
+}
+
+function makeLayer(filterType, freq, brown = false) {
+  const src = ctx.createBufferSource();
+  src.buffer = noiseBuffer(ctx, brown);
+  src.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType; filter.frequency.value = freq;
+  const gain = ctx.createGain(); gain.gain.value = 0;
+  src.connect(filter).connect(gain).connect(ctx.destination);
+  src.start();
+  return gain;
+}
+
+function build() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  layers.rain = makeLayer('bandpass', 1800);       // pattering hiss
+  layers.wind = makeLayer('lowpass', 400);         // soft whoosh
+  layers.thunder = makeLayer('lowpass', 120, true); // deep rumble
+  // Wind breathes: slowly wobble its gain with an LFO.
+  const lfo = ctx.createOscillator(), lfoGain = ctx.createGain();
+  lfo.frequency.value = 0.07; lfoGain.gain.value = 0.04;
+  lfo.connect(lfoGain).connect(layers.wind.gain);
+  lfo.start();
+}
+
+function applyLevels() {
+  for (const name of ['rain', 'wind', 'thunder']) {
+    const v = +document.getElementById(name).value;
+    document.getElementById(name + 'Val').textContent = v + '%';
+    if (layers[name]) {
+      const target = playing ? (v / 100) * 0.35 : 0;
+      layers[name].gain.setTargetAtTime(target, ctx.currentTime, 0.3);
+    }
+  }
+}
+
+document.getElementById('toggle').addEventListener('click', (e) => {
+  if (!ctx) build();
+  ctx.resume();
+  playing = !playing;
+  e.target.textContent = playing ? '⏸ Stop' : '▶ Start';
+  applyLevels();
+});
+
+for (const name of ['rain', 'wind', 'thunder'])
+  document.getElementById(name).addEventListener('input', applyLevels);
+
+document.querySelectorAll('[data-preset]').forEach(btn =>
+  btn.addEventListener('click', () => {
+    const [r, w, t] = btn.dataset.preset.split(',');
+    document.getElementById('rain').value = r;
+    document.getElementById('wind').value = w;
+    document.getElementById('thunder').value = t;
+    applyLevels();
+  }));
+</script>
+</body>
+</html>
