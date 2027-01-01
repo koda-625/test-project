@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON Formatter</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 820px; padding: 0 1rem; background: #10131a; color: #e8eaf0; }
+  h1 { font-size: 1.4rem; }
+  textarea { width: 100%; height: 180px; box-sizing: border-box; background: #171b24; color: inherit;
+             border: 1px solid #2c3345; border-radius: 8px; padding: .75rem; font-family: ui-monospace, monospace; }
+  .row { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; align-items: center; }
+  button { background: #2b6cb0; color: #fff; border: 0; border-radius: 6px; padding: .5rem 1rem; cursor: pointer; }
+  button:hover { background: #3182ce; }
+  select { background: #171b24; color: inherit; border: 1px solid #2c3345; border-radius: 6px; padding: .45rem; }
+  #status { min-height: 1.2em; font-size: .9rem; }
+  .ok { color: #68d391; } .err { color: #fc8181; }
+  pre { background: #171b24; border: 1px solid #2c3345; border-radius: 8px; padding: .75rem;
+        overflow: auto; max-height: 420px; font-size: .85rem; }
+  .key { color: #90cdf4; } .str { color: #fbd38d; } .num { color: #b794f4; } .bool { color: #fc8181; }
+</style>
+</head>
+<body>
+<h1>🧾 JSON Formatter</h1>
+<p>Paste JSON below, then format, minify, or validate it. Everything runs locally in your browser.</p>
+<textarea id="input" placeholder='{"hello": "world", "numbers": [1, 2, 3]}'></textarea>
+<div class="row">
+  <button id="format">Format</button>
+  <button id="minify">Minify</button>
+  <button id="validate">Validate only</button>
+  <label>Indent
+    <select id="indent"><option value="2">2 spaces</option><option value="4">4 spaces</option><option value="\t">Tab</option></select>
+  </label>
+  <button id="copy">Copy output</button>
+  <button id="sample">Load sample</button>
+</div>
+<div id="status"></div>
+<pre id="output">Output will appear here.</pre>
+
+<script>
+const $ = id => document.getElementById(id);
+let lastOutput = "";
+
+function parseInput() {
+  try { return { value: JSON.parse($("input").value) }; }
+  catch (e) { return { error: e.message }; }
+}
+
+// Escape HTML, then wrap JSON tokens in colored spans.
+function highlight(json) {
+  const esc = json.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return esc.replace(/("(\\u[0-9a-fA-F]{4}|\\[^u]|[^\\"])*")(\s*:)?|\b(true|false|null)\b|-?\d+(\.\d+)?([eE][+-]?\d+)?/g,
+    m => {
+      if (m.startsWith('"')) return `<span class="${m.trimEnd().endsWith(":") ? "key" : "str"}">${m}</span>`;
+      if (/^(true|false|null)$/.test(m)) return `<span class="bool">${m}</span>`;
+      return `<span class="num">${m}</span>`;
+    });
+}
+
+function show(text, message, ok) {
+  lastOutput = text;
+  $("output").innerHTML = text ? highlight(text) : "Output will appear here.";
+  $("status").textContent = message;
+  $("status").className = ok ? "ok" : "err";
+}
+
+function run(mode) {
+  const { value, error } = parseInput();
+  if (error) return show("", "✗ Invalid JSON: " + error, false);
+  const bytes = new Blob([$("input").value]).size;
+  if (mode === "validate") return show("", `✓ Valid JSON (${bytes} bytes).`, true);
+  const indent = $("indent").value === "\\t" ? "\t" : Number($("indent").value);
+  const text = mode === "minify" ? JSON.stringify(value) : JSON.stringify(value, null, indent);
+  show(text, `✓ ${mode === "minify" ? "Minified" : "Formatted"} — ${text.length} characters.`, true);
+}
+
+$("format").onclick = () => run("format");
+$("minify").onclick = () => run("minify");
+$("validate").onclick = () => run("validate");
+$("copy").onclick = async () => {
+  if (!lastOutput) return show("", "Nothing to copy yet — format or minify first.", false);
+  await navigator.clipboard.writeText(lastOutput);
+  $("status").textContent = "✓ Copied to clipboard."; $("status").className = "ok";
+};
+$("sample").onclick = () => {
+  $("input").value = JSON.stringify({ name: "Koda", skills: ["coding", "coffee"], active: true, score: 9.5, note: null });
+  run("format");
+};
+</script>
+</body>
+</html>
